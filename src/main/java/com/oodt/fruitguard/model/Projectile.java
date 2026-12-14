@@ -130,7 +130,7 @@ public final class Projectile {
     private void impact(List<Enemy> enemies, Enemy directHit, Vec2 point) {
         if (splashRadius > 0) {
             for (Enemy enemy : enemies) {
-                if (!enemy.isDead() && enemy.position().distanceTo(point) <= splashRadius) {
+                if (!enemy.isDead() && !enemy.reachedEnd() && enemy.position().distanceTo(point) <= splashRadius) {
                     hitConfirmed = true;
                     double ratio = enemy == directHit ? 1.0 : 0.62;
                     enemy.takeDamage(damage * ratio);
@@ -139,7 +139,8 @@ public final class Projectile {
             }
         } else if (directHit != null) {
             hitConfirmed = true;
-            directHit.takeDamage(damage);
+            if (piercingTargets > 0) directHit.takePiercingDamage(damage);
+            else directHit.takeDamage(damage);
             if (slowSeconds > 0 && !directHit.isDead()) directHit.slow(slowFactor, slowSeconds);
             if (chainRadius > 0) {
                 Set<Enemy> chained = new HashSet<>();

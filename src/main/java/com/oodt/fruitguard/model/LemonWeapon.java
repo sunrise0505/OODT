@@ -1,7 +1,9 @@
 package com.oodt.fruitguard.model;
 
+import com.oodt.fruitguard.model.skill.LemonUltimate;
+
 public final class LemonWeapon extends FruitWeapon {
-    public LemonWeapon() { super(FruitKind.LEMON); }
+    public LemonWeapon() { super(FruitKind.LEMON, new LemonUltimate()); }
 
     @Override
     protected Projectile createProjectile(Vec2 from, Vec2 aimPoint, Enemy lockedTarget) {

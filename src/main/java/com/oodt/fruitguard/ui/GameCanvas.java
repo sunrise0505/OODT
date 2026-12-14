@@ -202,17 +202,16 @@ public final class GameCanvas extends Canvas {
         double pulse = 2 + Math.sin(elapsed * 5) * 2;
         double radius = (hovered == null ? 17 : hovered.radius() + 14) + pulse;
         g.setLineWidth(2.5);
-        g.strokeOval(aim.x() - radius, aim.y() - radius, radius * 2, radius * 2);
+        if (hovered == null) {
+            g.strokeOval(aim.x() - radius, aim.y() - radius, radius * 2, radius * 2);
+            g.strokeLine(aim.x(), aim.y() - radius - 8, aim.x(), aim.y() - radius / 2);
+        } else {
+            // 锁定时准星上方留空，保留怪物的血条和特性标志。
+            g.strokeArc(aim.x() - radius, aim.y() - radius, radius * 2, radius * 2, 135, 270, ArcType.OPEN);
+        }
         g.strokeLine(aim.x() - radius - 8, aim.y(), aim.x() - radius / 2, aim.y());
         g.strokeLine(aim.x() + radius / 2, aim.y(), aim.x() + radius + 8, aim.y());
-        g.strokeLine(aim.x(), aim.y() - radius - 8, aim.x(), aim.y() - radius / 2);
         g.strokeLine(aim.x(), aim.y() + radius / 2, aim.x(), aim.y() + radius + 8);
-        if (hovered != null) {
-            g.setFill(Color.web("#ffe65f"));
-            g.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 12));
-            g.setTextAlign(TextAlignment.CENTER);
-            g.fillText("已锁定", aim.x(), aim.y() - radius - 13);
-        }
         if (slingMode) {
             g.setStroke(Color.web("#ffd66d"));
             g.setLineWidth(4);
@@ -254,20 +253,25 @@ public final class GameCanvas extends Canvas {
         if (controller.state() != GameState.RUNNING || pulling) return;
         Enemy enemy = hoveredEnemy();
         if (enemy == null || enemy.isDead()) return;
-        double x = Math.clamp(cursor.x() + 26, 12, WIDTH - 238);
-        double y = Math.clamp(cursor.y() + 30, 96, HEIGHT - 95);
+        // 路线都位于英雄面板上方，固定在左下角可避免遮挡相邻目标。
+        double x = 16;
+        double y = HEIGHT - 80;
         g.setFill(Color.rgb(12, 33, 22, .94));
         g.fillRoundRect(x, y, 224, 64, 14, 14);
         g.setTextAlign(TextAlignment.LEFT);
         g.setTextBaseline(VPos.TOP);
         g.setFont(Font.font("System", FontWeight.BOLD, 14));
         g.setFill(Color.web("#ffe39c"));
-        g.fillText(enemy.kind().displayName(), x + 12, y + 9);
+        g.fillText(enemy.displayName(), x + 12, y + 9);
+        g.setTextAlign(TextAlignment.RIGHT);
+        g.setFill(traitColor(enemy.trait()));
+        g.fillText(enemy.statusText(), x + 212, y + 9);
+        g.setTextAlign(TextAlignment.LEFT);
         g.setFont(Font.font("System", 11));
         g.setFill(Color.WHITE);
         g.fillText("血量 " + (int) Math.ceil(enemy.health()) + "/" + (int) Math.ceil(enemy.maxHealth())
                 + " · 速度 " + Math.round(enemy.currentSpeed()) + " px/s", x + 12, y + 32);
-        g.fillText("击败获得 " + enemy.scoreReward() + " 分", x + 12, y + 47);
+        g.fillText((slingMode ? "" : "已锁定 · ") + "击败获得 " + enemy.scoreReward() + " 分", x + 12, y + 47);
     }
 
     private void drawFeedback(GraphicsContext g, double dt) {
@@ -283,6 +287,7 @@ public final class GameCanvas extends Canvas {
                 case ESCAPE -> Color.web("#ff8880");
                 case HEAL -> Color.web("#a7ffbf");
                 case SPECIAL -> Color.web("#a5eaff");
+                case TRAIT -> Color.web("#ffdc78");
             };
             double alpha = Math.min(1, (1.15 - effect.age) * 2);
             g.setGlobalAlpha(alpha);
@@ -299,6 +304,7 @@ public final class GameCanvas extends Canvas {
             g.setFill(Color.rgb(0, 0, 0, .65));
             double y = point.y() - 45 - effect.age * 35;
             if (event.type() == CombatFeedback.Type.REWARD) y -= 22;
+            if (event.type() == CombatFeedback.Type.TRAIT) y -= 42;
             g.fillText(event.text(), point.x() + 1, y + 1);
             g.setFill(color);
             g.fillText(event.text(), point.x(), y);
@@ -308,9 +314,20 @@ public final class GameCanvas extends Canvas {
 
     private Enemy hoveredEnemy() {
         return controller.enemies().stream()
+                .filter(enemy -> !enemy.isDead() && !enemy.reachedEnd())
                 .filter(enemy -> enemy.position().distanceTo(cursor) <= enemy.radius() + 34)
                 .min(java.util.Comparator.comparingDouble(enemy -> enemy.position().distanceTo(cursor)))
                 .orElse(null);
+    }
+
+    private static Color traitColor(Enemy.Trait trait) {
+        return switch (trait) {
+            case ARMORED -> Color.web("#a9e7ff");
+            case BROKEN -> Color.web("#ffd788");
+            case SPRINT -> Color.web("#fff28f");
+            case ENRAGED -> Color.web("#ff967d");
+            default -> Color.web("#c9f3bf");
+        };
     }
 
     private void drawEnemies(GraphicsContext g) {
@@ -333,14 +350,44 @@ public final class GameCanvas extends Canvas {
                     p.x() - size / 2, p.y() - size * .56 + bob, size, size);
             g.setGlobalAlpha(1);
 
-            double barWidth = Math.max(52, r * 2.8);
+            double barWidth = enemy.trait() == Enemy.Trait.MINI ? 28 : Math.max(52, r * 2.8);
             double barY = p.y() - r * 1.7 + bob;
             g.setFill(Color.rgb(20, 27, 20, .72));
             g.fillRoundRect(p.x() - barWidth / 2, barY, barWidth, 8, 8, 8);
             g.setFill(enemy.healthRatio() > .45 ? Color.web("#72ed76") : Color.web("#ff625e"));
             g.fillRoundRect(p.x() - barWidth / 2 + 1, barY + 1,
                     Math.max(0, (barWidth - 2) * enemy.healthRatio()), 6, 6, 6);
+            drawTrait(g, enemy, barY);
         }
+    }
+
+    private void drawTrait(GraphicsContext g, Enemy enemy, double barY) {
+        Enemy.Trait trait = enemy.trait();
+        if (trait == Enemy.Trait.NORMAL || trait == Enemy.Trait.MINI) return;
+        double x = enemy.position().x();
+        double y = enemy.position().y();
+        Color accent = traitColor(trait);
+        g.save();
+        g.setStroke(accent);
+        g.setLineWidth(2);
+        if (trait == Enemy.Trait.SPRINT) {
+            for (int line = -1; line <= 1; line++) {
+                g.strokeLine(x - 32 - (line == 0 ? 8 : 0), y + line * 6, x - 17, y + line * 6);
+            }
+        } else if (trait == Enemy.Trait.ENRAGED) {
+            double pulse = 40 + Math.sin(elapsed * 10) * 3;
+            g.strokeOval(x - pulse, y - pulse, pulse * 2, pulse * 2);
+        }
+        String label = trait == Enemy.Trait.ARMORED ? enemy.statusText() : trait.label();
+        double width = trait == Enemy.Trait.ARMORED ? 52 : 36;
+        g.setFill(Color.rgb(21, 36, 29, .92));
+        g.fillRoundRect(x - width / 2, barY - 18, width, 16, 8, 8);
+        g.setFill(accent);
+        g.setTextAlign(TextAlignment.CENTER);
+        g.setTextBaseline(VPos.CENTER);
+        g.setFont(Font.font("System", FontWeight.BOLD, 11));
+        g.fillText(label, x, barY - 10, width - 4);
+        g.restore();
     }
 
     private void drawProjectiles(GraphicsContext g) {

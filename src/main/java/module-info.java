@@ -6,4 +6,5 @@ module com.oodt.fruitguard {
     exports com.oodt.fruitguard;
     exports com.oodt.fruitguard.core;
     exports com.oodt.fruitguard.model;
+    exports com.oodt.fruitguard.model.skill;
 }

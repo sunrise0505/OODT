@@ -1,6 +1,7 @@
 package com.oodt.fruitguard.core;
 
 import com.oodt.fruitguard.model.*;
+import com.oodt.fruitguard.model.skill.UltimateContext;
 
 import java.util.*;
 
@@ -104,14 +105,14 @@ public final class GameController {
         weapons.values().forEach(weapon -> weapon.update(dt));
         updateWave(dt);
 
-        Map<Enemy, Double> previousHealth = healthSnapshot();
+        var before = enemySnapshot();
         for (Enemy enemy : enemies) enemy.update(dt);
         for (Projectile projectile : projectiles) {
             boolean hitBefore = projectile.hasHit();
             projectile.update(dt, enemies);
             if (!hitBefore && projectile.hasHit()) statistics.recordHit();
         }
-        captureDamage(previousHealth);
+        captureDamage(before);
         projectiles.removeIf(projectile -> !projectile.isAlive());
 
         List<Enemy> escaped = enemies.stream().filter(Enemy::reachedEnd).toList();
@@ -123,15 +124,22 @@ public final class GameController {
             message = "有怪物冲进果仓，生命值下降！";
         }
 
+        // 本帧的攻击已经结算完毕，分裂体从下一帧开始行动，仍计入当前波。
+        List<Enemy> offspring = new ArrayList<>();
         for (Enemy enemy : enemies) {
             if (enemy.claimReward()) {
                 scoreManager.reward(enemy);
                 statistics.recordKill();
+                List<Enemy> children = enemy.offspring();
+                offspring.addAll(children);
+                if (!children.isEmpty()) emit(new CombatFeedback(enemy.position(), "分裂 ×" + children.size(),
+                        CombatFeedback.Type.TRAIT, selectedKind));
                 emit(new CombatFeedback(enemy.position(), "+" + enemy.scoreReward() + " 分  +"
                         + enemy.coinReward() + " 金币", CombatFeedback.Type.REWARD, selectedKind));
             }
         }
         enemies.removeIf(Enemy::isDead);
+        enemies.addAll(offspring);
         if (!spawningWave && enemies.isEmpty()) clearedWaves = nextWaveIndex;
 
         if (lives <= 0) finish(false);
@@ -213,7 +221,7 @@ public final class GameController {
         statistics.recordShot();
         message = target == null
                 ? "已向准星位置发射，注意预判怪物移动"
-                : "锁定 " + target.kind().displayName() + "，发射！";
+                : "锁定 " + target.displayName() + "，发射！";
         return true;
     }
 
@@ -235,7 +243,9 @@ public final class GameController {
     }
 
     public boolean useUltimate() {
-        if (state != GameState.RUNNING || enemies.stream().noneMatch(enemy -> !enemy.isDead() && !enemy.reachedEnd())) {
+        if (state != GameState.RUNNING) return false;
+        UltimateContext context = new UltimateContext(enemies, this::healOrchard);
+        if (context.targets().isEmpty()) {
             message = "场上没有可攻击的怪物";
             return false;
         }
@@ -244,88 +254,20 @@ public final class GameController {
             return false;
         }
 
-        Map<Enemy, Double> previousHealth = healthSnapshot();
-        switch (selectedKind) {
-            case ORANGE -> orangeUltimate();
-            case GRAPE -> grapeUltimate();
-            case WATERMELON -> watermelonUltimate();
-            case LEMON -> lemonUltimate();
-            case STRAWBERRY -> strawberryUltimate();
-            case PINEAPPLE -> pineappleUltimate();
-            case BLUEBERRY -> blueberryUltimate();
-            case PEACH -> peachUltimate();
-        }
-        captureDamage(previousHealth);
+        var before = enemySnapshot();
+        selectedWeapon().useUltimate(context);
+        captureDamage(before);
         ultimateVisualKind = selectedKind;
         ultimateFlash = 0.85;
         message = selectedKind.ultimateName() + "！" + selectedKind.ultimateDescription();
         return true;
     }
 
-    private void orangeUltimate() {
-        List<Enemy> targets = enemies.stream()
-                .filter(enemy -> !enemy.isDead())
-                .sorted(Comparator.comparingDouble(Enemy::routeProgress).reversed())
-                .limit(3).toList();
-        double damage = 220;
-        for (int i = 0; i < targets.size(); i++) targets.get(i).takeDamage(damage - i * 45);
-    }
-
-    private void grapeUltimate() {
-        for (Enemy enemy : enemies) enemy.takeDamage(enemy.kind() == EnemyKind.BOSS ? 95 : 125);
-    }
-
-    private void watermelonUltimate() {
-        Vec2 center = densestEnemyPosition(220);
-        for (Enemy enemy : enemies) {
-            if (enemy.position().distanceTo(center) <= 220) {
-                enemy.takeDamage(enemy.kind() == EnemyKind.BOSS ? 230 : 320);
-            }
-        }
-    }
-
-    private void lemonUltimate() {
-        for (Enemy enemy : enemies) {
-            enemy.takeDamage(70);
-            if (!enemy.isDead()) enemy.slow(0.28, 6.5);
-        }
-    }
-
-    private void strawberryUltimate() {
-        List<Enemy> targets = enemies.stream().filter(enemy -> !enemy.isDead())
-                .sorted(Comparator.comparingDouble(Enemy::routeProgress).reversed()).limit(5).toList();
-        for (int i = 0; i < targets.size(); i++) targets.get(i).takeDamage(230 - i * 25);
-    }
-
-    private void pineappleUltimate() {
-        for (Enemy enemy : enemies) {
-            boolean armored = enemy.kind() == EnemyKind.BOAR || enemy.kind() == EnemyKind.BOSS;
-            enemy.takeDamage(armored ? 380 : 80);
-        }
-    }
-
-    private Vec2 densestEnemyPosition(double radius) {
-        return enemies.stream().filter(enemy -> !enemy.isDead())
-                .max(Comparator.comparingLong(candidate -> enemies.stream()
-                        .filter(enemy -> !enemy.isDead() && enemy.position().distanceTo(candidate.position()) <= radius)
-                        .count())).orElseThrow().position();
-    }
-
-    private void blueberryUltimate() {
-        Vec2 center = densestEnemyPosition(200);
-        for (Enemy enemy : enemies) {
-            if (enemy.position().distanceTo(center) <= 200) {
-                enemy.takeDamage(210);
-                if (!enemy.isDead()) enemy.slow(.28, 5);
-            }
-        }
-    }
-
-    private void peachUltimate() {
+    private void healOrchard(int amount) {
         int before = lives;
-        lives = Math.min(8, lives + 2);
-        emit(new CombatFeedback(LAUNCHER_POSITION, "生命 +" + (lives - before), CombatFeedback.Type.HEAL, selectedKind));
-        for (Enemy enemy : enemies) enemy.takeDamage(95);
+        lives = Math.min(8, lives + amount);
+        if (lives > before) emit(new CombatFeedback(LAUNCHER_POSITION, "生命 +" + (lives - before),
+                CombatFeedback.Type.HEAL, selectedKind));
     }
 
     public boolean useSpecialAttack(SpecialAttack attack) {
@@ -342,14 +284,14 @@ public final class GameController {
             message = "可用积分不足，需要 " + attack.cost() + " 分";
             return false;
         }
-        Map<Enemy, Double> previousHealth = healthSnapshot();
+        var before = enemySnapshot();
         switch (attack) {
             case FROST -> enemies.stream().filter(enemy -> !enemy.isDead()).forEach(enemy -> enemy.slow(.25, 4));
             case BOMB -> enemies.stream().filter(enemy -> enemy.position().distanceTo(lastAimPoint) <= 145)
                     .forEach(enemy -> enemy.takeDamage(260));
             case REPAIR -> lives = Math.min(8, lives + 2);
         }
-        captureDamage(previousHealth);
+        captureDamage(before);
         emit(new CombatFeedback(attack == SpecialAttack.BOMB ? lastAimPoint : LAUNCHER_POSITION,
                 attack.displayName(), attack == SpecialAttack.REPAIR ? CombatFeedback.Type.HEAL : CombatFeedback.Type.SPECIAL,
                 selectedKind));
@@ -357,17 +299,23 @@ public final class GameController {
         return true;
     }
 
-    private Map<Enemy, Double> healthSnapshot() {
-        Map<Enemy, Double> snapshot = new IdentityHashMap<>();
-        for (Enemy enemy : enemies) snapshot.put(enemy, enemy.health());
+    private record EnemySnapshot(double health, Enemy.Trait trait) {}
+
+    private Map<Enemy, EnemySnapshot> enemySnapshot() {
+        Map<Enemy, EnemySnapshot> snapshot = new IdentityHashMap<>();
+        for (Enemy enemy : enemies) snapshot.put(enemy, new EnemySnapshot(enemy.health(), enemy.trait()));
         return snapshot;
     }
 
-    private void captureDamage(Map<Enemy, Double> previous) {
-        previous.forEach((enemy, health) -> {
-            double damage = health - enemy.health();
+    private void captureDamage(Map<Enemy, EnemySnapshot> previous) {
+        previous.forEach((enemy, before) -> {
+            double damage = before.health() - enemy.health();
             if (damage > .001) emit(new CombatFeedback(enemy.position(), "−" + Math.round(damage),
                     CombatFeedback.Type.DAMAGE, selectedKind));
+            if (!enemy.isDead() && before.trait() != enemy.trait()
+                    && (enemy.trait() == Enemy.Trait.BROKEN || enemy.trait() == Enemy.Trait.ENRAGED)) {
+                emit(new CombatFeedback(enemy.position(), enemy.statusText(), CombatFeedback.Type.TRAIT, selectedKind));
+            }
         });
     }
 

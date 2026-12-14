@@ -685,8 +685,8 @@ public final class GameView extends StackPane {
         for (EnemyKind kind : kinds) {
             double scale = level.difficultyScale();
             content.getChildren().add(infoRow(kind.displayName(), monsterPortrait(kind, 48),
-                    "血量 " + (int) Math.ceil(kind.health() * scale) + " · 速度 " + Math.round(kind.speed() * (.92 + scale * .08))
-                            + " px/s · 击杀 " + kind.scoreReward() + " 分"));
+                    "血量 " + (int) Math.ceil(kind.health() * scale) + " · 初速 " + Math.round(kind.speed() * (.92 + scale * .08))
+                            + " px/s · 击杀 " + kind.scoreReward() + " 分\n" + kind.description()));
         }
         for (int i = 0; i < level.waves().size(); i++) {
             String enemies = level.waves().get(i).entries().stream()

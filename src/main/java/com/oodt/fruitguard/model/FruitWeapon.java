@@ -1,15 +1,24 @@
 package com.oodt.fruitguard.model;
 
+import com.oodt.fruitguard.model.skill.UltimateContext;
+import com.oodt.fruitguard.model.skill.UltimateSkill;
+
 import java.util.Optional;
 
 /** 水果武器抽象基类：统一管理冷却和升级，子类决定弹药效果。 */
 public abstract class FruitWeapon {
     private final FruitKind kind;
+    private final UltimateSkill ultimate;
     private double cooldownRemaining;
     private int level = 1;
 
-    protected FruitWeapon(FruitKind kind) {
+    protected FruitWeapon(FruitKind kind, UltimateSkill ultimate) {
         this.kind = kind;
+        this.ultimate = ultimate;
+    }
+
+    public final void useUltimate(UltimateContext context) {
+        ultimate.execute(context);
     }
 
     public void update(double deltaSeconds) {

@@ -34,6 +34,16 @@ class CampaignFlowTest {
         assertEquals(1, game.displayedWave());
         game.enemies().forEach(enemy -> enemy.takeDamage(1_000_000));
         game.update(.05);
+        assertEquals(16, game.remainingEnemies());
+        assertEquals(0, game.clearedWaves());
+        assertEquals(0, game.waveCountdown());
+        assertEquals(8 * 25, game.scoreManager().score());
+        assertTrue(game.enemies().stream().allMatch(enemy -> enemy.trait() == Enemy.Trait.MINI));
+        game.enemies().forEach(enemy -> enemy.takeDamage(1_000_000));
+        game.update(.05);
+        assertEquals(8 * (25 + 2 * 5), game.scoreManager().score());
+        assertEquals(24, game.statistics().kills());
+        assertTrue(game.enemies().isEmpty());
         assertEquals(1, game.clearedWaves());
         assertTrue(game.waveCountdown() > 0);
         advance(game, 50);
@@ -110,6 +120,37 @@ class CampaignFlowTest {
         assertTrue(game.drainFeedback().isEmpty());
         game.update(.05);
         assertEquals(25, game.scoreManager().score());
+    }
+
+    @Test
+    void escapedSlimesDoNotSplitOrAwardPointsAndDefeatDoesNotUnlock() {
+        GameController game = game();
+        game.startLevel(1);
+        advance(game, 600);
+        assertEquals(GameState.DEFEAT, game.state());
+        assertEquals(0, game.lives());
+        assertEquals(0, game.statistics().kills());
+        assertEquals(0, game.scoreManager().score());
+        assertTrue(game.enemies().isEmpty());
+        assertEquals(1, game.unlockedLevel());
+    }
+
+    @Test
+    void ultimateCannotSpendEnergyWhilePausedOrWithoutTargets() {
+        GameController game = game();
+        game.startLevel(1);
+        points(game);
+        assertFalse(game.useUltimate());
+        advance(game, 40);
+        game.togglePause();
+        assertFalse(game.useUltimate());
+        assertEquals(ScoreManager.MAX_ENERGY, game.scoreManager().energy());
+        game.togglePause();
+        assertTrue(game.useUltimate());
+        assertEquals(0, game.scoreManager().energy());
+        game.update(.05);
+        assertEquals(2, game.enemies().size());
+        assertTrue(game.enemies().stream().allMatch(e -> e.health() == e.maxHealth()));
     }
 
     @Test

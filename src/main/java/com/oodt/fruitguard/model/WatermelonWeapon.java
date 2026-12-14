@@ -1,7 +1,9 @@
 package com.oodt.fruitguard.model;
 
+import com.oodt.fruitguard.model.skill.WatermelonUltimate;
+
 public final class WatermelonWeapon extends FruitWeapon {
-    public WatermelonWeapon() { super(FruitKind.WATERMELON); }
+    public WatermelonWeapon() { super(FruitKind.WATERMELON, new WatermelonUltimate()); }
 
     @Override
     protected Projectile createProjectile(Vec2 from, Vec2 aimPoint, Enemy lockedTarget) {
