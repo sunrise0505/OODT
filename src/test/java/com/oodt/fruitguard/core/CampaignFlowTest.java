@@ -84,8 +84,12 @@ class CampaignFlowTest {
         assertEquals(balance - 120, game.scoreManager().tacticalPoints());
         assertEquals(score, game.scoreManager().score());
         assertTrue(game.enemies().getFirst().isSlowed());
+        game.aimAt(new Vec2(640, 500));
+        assertFalse(game.useSpecialAttack(SpecialAttack.BOMB));
+        assertEquals(balance - 120, game.scoreManager().tacticalPoints());
         game.aimAt(game.enemies().getFirst().position());
         assertTrue(game.useSpecialAttack(SpecialAttack.BOMB));
+        assertEquals(balance - 120 - 180, game.scoreManager().tacticalPoints());
         assertTrue(game.enemies().getFirst().isDead());
         assertFalse(game.useSpecialAttack(SpecialAttack.FROST));
     }
@@ -132,6 +136,19 @@ class CampaignFlowTest {
         assertEquals(0, game.statistics().kills());
         assertEquals(0, game.scoreManager().score());
         assertTrue(game.enemies().isEmpty());
+        assertEquals(1, game.unlockedLevel());
+
+        // 首只果冻分裂后，剩下七只母体和两只小果冻同帧入仓。
+        game.startLevel(1);
+        advance(game, 180);
+        game.enemies().getFirst().takeDamage(1000);
+        game.update(.05);
+        assertEquals(9, game.enemies().size());
+        game.enemies().forEach(enemy -> enemy.update(100));
+        game.update(.05);
+        assertEquals(GameState.DEFEAT, game.state());
+        assertEquals(0, game.lives());
+        assertEquals(25, game.scoreManager().score());
         assertEquals(1, game.unlockedLevel());
     }
 

@@ -3,9 +3,10 @@ package com.oodt.fruitguard.model;
 import javafx.scene.paint.Color;
 
 import java.util.Comparator;
-import java.util.List;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /** 玩家瞄准后发射的弹药；负责飞行、碰撞和命中效果。 */
 public final class Projectile {
@@ -25,6 +26,15 @@ public final class Projectile {
     private int piercingTargets;
     private final Set<Enemy> hitTargets = new HashSet<>();
     private boolean hitConfirmed;
+    private SlingPath path;
+    private int waypoint;
+
+    public Projectile launch(SlingPath path, double power) {
+        this.path = path;
+        waypoint = 1;
+        destination = path.points().get(waypoint);
+        return charged(power);
+    }
 
     public Projectile charged(double power) {
         double charge = Math.clamp(power, 0, 1);
@@ -90,31 +100,86 @@ public final class Projectile {
     }
 
     public void update(double deltaSeconds, List<Enemy> enemies) {
-        if (!alive) return;
+        update(deltaSeconds, enemies, point -> {});
+    }
+
+    public void update(double deltaSeconds, List<Enemy> enemies, Consumer<Vec2> onBounce) {
+        if (!alive || !Double.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
+        if (path != null) {
+            followPath(speed * deltaSeconds, enemies, onBounce);
+            return;
+        }
         if (lockedTarget != null && !lockedTarget.isDead() && !lockedTarget.reachedEnd()) {
             destination = lockedTarget.position();
         }
 
         double distance = position.distanceTo(destination);
         double step = speed * deltaSeconds;
-        if (distance <= step + 5) {
-            position = destination;
-            Enemy hit = findCollision(enemies, Math.max(18, splashRadius > 0 ? 34 : 22));
+        boolean arrived = distance <= step + 5;
+        Vec2 next = arrived ? destination : position.interpolate(destination, step / distance);
+        travelled += position.distanceTo(next);
+        sweep(next, enemies);
+        if (!alive) return;
+        if (arrived) {
+            Enemy hit = findCollision(enemies, splashRadius > 0 ? 34 : 22);
             impact(enemies, hit, destination);
             alive = false;
-            return;
-        }
-
-        Vec2 next = position.interpolate(destination, step / distance);
-        travelled += position.distanceTo(next);
-        position = next;
-        Enemy hit = findCollision(enemies, 13);
-        if (hit != null) {
-            impact(enemies, hit, hit.position());
-            hitTargets.add(hit);
-            if (piercingTargets == 0 || hitTargets.size() >= piercingTargets) alive = false;
         } else if (travelled > 1200) {
             alive = false;
+        }
+    }
+
+    // 一帧内撞墙时，剩余路程沿反射方向继续走，不在墙上损失一帧。
+    private void followPath(double remaining, List<Enemy> enemies, Consumer<Vec2> onBounce) {
+        while (alive && remaining > 0) {
+            double distance = position.distanceTo(destination);
+            double step = Math.min(remaining, distance);
+            Vec2 next = step == distance ? destination : position.interpolate(destination, step / distance);
+            sweep(next, enemies);
+            remaining -= step;
+            if (!alive || step < distance) return;
+            if (++waypoint == path.points().size()) {
+                alive = false;
+                return;
+            }
+            onBounce.accept(position);
+            destination = path.points().get(waypoint);
+        }
+    }
+
+    /** 检查整段位移与各碰撞圆的首次交点，避免高速穿过小果冻。 */
+    private void sweep(Vec2 end, List<Enemy> enemies) {
+        double length = position.distanceTo(end);
+        if (length == 0) return;
+        double ux = (end.x() - position.x()) / length;
+        double uy = (end.y() - position.y()) / length;
+        while (alive) {
+            Enemy first = null;
+            double nearest = length;
+            for (Enemy enemy : enemies) {
+                if (enemy.isDead() || enemy.reachedEnd() || hitTargets.contains(enemy)) continue;
+                double x = enemy.position().x() - position.x();
+                double y = enemy.position().y() - position.y();
+                double along = x * ux + y * uy;
+                double across = x * uy - y * ux;
+                double radius = enemy.radius() + 13;
+                double square = radius * radius - across * across;
+                if (square < 0) continue;
+                double offset = Math.sqrt(square);
+                if (along + offset < 0 || along - offset > nearest) continue;
+                nearest = Math.max(0, along - offset);
+                first = enemy;
+            }
+            if (first == null) {
+                position = end;
+                return;
+            }
+            impact(enemies, first, first.position());
+            hitTargets.add(first);
+            if (piercingTargets == 0 || hitTargets.size() >= piercingTargets) {
+                position = position.interpolate(end, nearest / length);
+                alive = false;
+            }
         }
     }
 

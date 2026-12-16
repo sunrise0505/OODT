@@ -29,12 +29,12 @@ public abstract class Enemy {
     private double slowFactor = 1.0;
     private double slowRemaining;
 
-    protected Enemy(EnemyKind kind, List<Vec2> path, double difficultyScale, double radius) {
+    protected Enemy(EnemyKind kind, List<Vec2> path, double healthScale, double speedScale, double radius) {
         this.kind = kind;
         this.path = List.copyOf(path);
-        this.maxHealth = kind.health() * difficultyScale;
+        this.maxHealth = kind.health() * healthScale;
         this.health = maxHealth;
-        this.baseSpeed = kind.speed() * (0.92 + difficultyScale * 0.08);
+        this.baseSpeed = kind.speed() * speedScale;
         this.coinReward = kind.coinReward();
         this.scoreReward = kind.scoreReward();
         this.radius = radius;

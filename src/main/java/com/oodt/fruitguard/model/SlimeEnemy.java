@@ -5,8 +5,12 @@ import java.util.List;
 public final class SlimeEnemy extends Enemy {
     private final boolean mini;
 
-    public SlimeEnemy(List<Vec2> path, double difficultyScale) {
-        super(EnemyKind.SLIME, path, difficultyScale, 16);
+    public SlimeEnemy(List<Vec2> path, double healthScale) {
+        this(path, healthScale, 1);
+    }
+
+    public SlimeEnemy(List<Vec2> path, double healthScale, double speedScale) {
+        super(EnemyKind.SLIME, path, healthScale, speedScale, 16);
         mini = false;
     }
 

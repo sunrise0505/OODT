@@ -5,8 +5,12 @@ import java.util.List;
 public final class BoarEnemy extends Enemy {
     private int armor = 3;
 
-    public BoarEnemy(List<Vec2> path, double difficultyScale) {
-        super(EnemyKind.BOAR, path, difficultyScale, 19);
+    public BoarEnemy(List<Vec2> path, double healthScale) {
+        this(path, healthScale, 1);
+    }
+
+    public BoarEnemy(List<Vec2> path, double healthScale, double speedScale) {
+        super(EnemyKind.BOAR, path, healthScale, speedScale, 19);
     }
 
     @Override

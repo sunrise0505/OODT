@@ -4,6 +4,7 @@ import com.oodt.fruitguard.model.GameState;
 import com.oodt.fruitguard.model.FruitKind;
 import com.oodt.fruitguard.model.Vec2;
 import com.oodt.fruitguard.model.BossEnemy;
+import com.oodt.fruitguard.model.Enemy;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +28,8 @@ class GameControllerTest {
     void firstWaveSpawnsAndPlayerCanAimAtEnemy() {
         GameController controller = new GameController();
         controller.startLevel(1);
+        assertEquals(FruitKind.WATERMELON, controller.selectedKind());
+        assertTrue(controller.upgradeSelectedWeapon());
 
         for (int i = 0; i < 40; i++) controller.update(0.05);
 
@@ -35,6 +38,11 @@ class GameControllerTest {
         assertTrue(controller.shootAt(controller.enemies().getFirst().position()));
         assertFalse(controller.projectiles().isEmpty());
         assertEquals(new Vec2(450, 485), controller.projectiles().getFirst().position());
+        // 第一关升级后的西瓜直接命中可清掉母体，留下两只小果冻。
+        for (int i = 0; i < 30; i++) controller.update(.05);
+        assertEquals(1, controller.statistics().kills());
+        assertEquals(2, controller.enemies().stream()
+                .filter(e -> e.trait() == Enemy.Trait.MINI).count());
     }
 
     @Test

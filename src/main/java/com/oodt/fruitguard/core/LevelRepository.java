@@ -18,10 +18,10 @@ public final class LevelRepository {
                 List.of(p(-40, 300), p(135, 300), p(280, 345), p(455, 330),
                         p(620, 285), p(760, 325), p(920, 310)),
                 List.of(
-                        wave(e(EnemyKind.SLIME, 8, .78)),
-                        wave(e(EnemyKind.SLIME, 7, .64), e(EnemyKind.FOX, 5, .75)),
-                        wave(e(EnemyKind.BOAR, 4, .95), e(EnemyKind.FOX, 5, .65), e(EnemyKind.BOSS, 1, 1.0))
-                ), 290, 1.0);
+                        wave(e(EnemyKind.SLIME, 8, 0.90)),
+                        wave(e(EnemyKind.SLIME, 5, 0.9), e(EnemyKind.FOX, 4, 1.05)),
+                        wave(e(EnemyKind.BOAR, 3, 1.2), e(EnemyKind.FOX, 4, 1.0), e(EnemyKind.BOSS, 1, 1.0))
+                ), 290, 0.85, 0.85);
     }
 
     private static LevelConfig level2() {
@@ -29,11 +29,11 @@ public final class LevelRepository {
                 List.of(p(-40, 245), p(150, 275), p(300, 365), p(480, 335),
                         p(615, 255), p(770, 300), p(920, 350)),
                 List.of(
-                        wave(e(EnemyKind.SLIME, 10, .62), e(EnemyKind.FOX, 4, .7)),
-                        wave(e(EnemyKind.FOX, 11, .46), e(EnemyKind.BOAR, 4, .9)),
-                        wave(e(EnemyKind.BOAR, 8, .7), e(EnemyKind.SLIME, 8, .42)),
-                        wave(e(EnemyKind.FOX, 10, .35), e(EnemyKind.BOAR, 6, .62), e(EnemyKind.BOSS, 1, 1.0))
-                ), 310, 1.20);
+                        wave(e(EnemyKind.SLIME, 8, 0.78), e(EnemyKind.FOX, 3, 0.88)),
+                        wave(e(EnemyKind.FOX, 9, 0.58), e(EnemyKind.BOAR, 3, 1.12)),
+                        wave(e(EnemyKind.BOAR, 6, 0.88), e(EnemyKind.SLIME, 6, 0.53)),
+                        wave(e(EnemyKind.FOX, 8, 0.44), e(EnemyKind.BOAR, 5, 0.78), e(EnemyKind.BOSS, 1, 1.0))
+                ), 310, 1.0, 0.865);
     }
 
     private static LevelConfig level3() {
@@ -41,12 +41,12 @@ public final class LevelRepository {
                 List.of(p(-40, 360), p(130, 330), p(285, 255), p(455, 290),
                         p(585, 375), p(735, 350), p(920, 285)),
                 List.of(
-                        wave(e(EnemyKind.FOX, 12, .42), e(EnemyKind.SLIME, 10, .48)),
-                        wave(e(EnemyKind.BOAR, 9, .64), e(EnemyKind.FOX, 10, .38)),
-                        wave(e(EnemyKind.BOAR, 11, .55), e(EnemyKind.SLIME, 14, .34)),
-                        wave(e(EnemyKind.SLIME, 16, .32), e(EnemyKind.FOX, 8, .45)),
-                        wave(e(EnemyKind.FOX, 14, .28), e(EnemyKind.BOAR, 9, .5), e(EnemyKind.BOSS, 2, 1.2))
-                ), 340, 1.42);
+                        wave(e(EnemyKind.FOX, 10, 0.53), e(EnemyKind.SLIME, 8, 0.6)),
+                        wave(e(EnemyKind.BOAR, 7, 0.8), e(EnemyKind.FOX, 8, 0.47)),
+                        wave(e(EnemyKind.BOAR, 9, 0.69), e(EnemyKind.SLIME, 11, 0.43)),
+                        wave(e(EnemyKind.SLIME, 13, 0.4), e(EnemyKind.FOX, 6, 0.56)),
+                        wave(e(EnemyKind.FOX, 11, 0.35), e(EnemyKind.BOAR, 7, 0.62), e(EnemyKind.BOSS, 1, 1.2))
+                ), 340, 1.1, 0.875);
     }
 
     private static LevelConfig level4() {
@@ -54,11 +54,11 @@ public final class LevelRepository {
                 List.of(p(-40, 255), p(130, 270), p(290, 330), p(450, 260),
                         p(600, 315), p(760, 255), p(920, 315)),
                 List.of(
-                        wave(e(EnemyKind.SLIME, 18, .30)),
-                        wave(e(EnemyKind.FOX, 14, .30), e(EnemyKind.SLIME, 12, .25)),
-                        wave(e(EnemyKind.SLIME, 22, .22), e(EnemyKind.BOAR, 7, .55)),
-                        wave(e(EnemyKind.FOX, 16, .26), e(EnemyKind.BOAR, 8, .48), e(EnemyKind.BOSS, 1, 1.0))
-                ), 390, 1.48);
+                        wave(e(EnemyKind.SLIME, 14, 0.38)),
+                        wave(e(EnemyKind.FOX, 11, 0.38), e(EnemyKind.SLIME, 10, 0.31)),
+                        wave(e(EnemyKind.SLIME, 18, 0.28), e(EnemyKind.BOAR, 6, 0.69)),
+                        wave(e(EnemyKind.FOX, 13, 0.33), e(EnemyKind.BOAR, 6, 0.6), e(EnemyKind.BOSS, 1, 1.0))
+                ), 390, 1.15, 0.88);
     }
 
     private static LevelConfig level5() {
@@ -66,13 +66,13 @@ public final class LevelRepository {
                 List.of(p(-40, 335), p(125, 290), p(265, 250), p(420, 315),
                         p(580, 250), p(740, 310), p(920, 260)),
                 List.of(
-                        wave(e(EnemyKind.FOX, 14, .38)),
-                        wave(e(EnemyKind.SLIME, 18, .30), e(EnemyKind.FOX, 10, .32)),
-                        wave(e(EnemyKind.FOX, 20, .27), e(EnemyKind.BOAR, 5, .60)),
-                        wave(e(EnemyKind.BOAR, 9, .55), e(EnemyKind.FOX, 14, .28)),
-                        wave(e(EnemyKind.SLIME, 24, .23), e(EnemyKind.BOSS, 1, 1.0)),
-                        wave(e(EnemyKind.FOX, 22, .24), e(EnemyKind.BOAR, 10, .48), e(EnemyKind.BOSS, 2, 1.2))
-                ), 440, 1.60);
+                        wave(e(EnemyKind.FOX, 11, 0.47)),
+                        wave(e(EnemyKind.SLIME, 14, 0.38), e(EnemyKind.FOX, 8, 0.4)),
+                        wave(e(EnemyKind.FOX, 16, 0.34), e(EnemyKind.BOAR, 4, 0.75)),
+                        wave(e(EnemyKind.BOAR, 7, 0.69), e(EnemyKind.FOX, 11, 0.35)),
+                        wave(e(EnemyKind.SLIME, 19, 0.29), e(EnemyKind.BOSS, 1, 1.0)),
+                        wave(e(EnemyKind.FOX, 18, 0.3), e(EnemyKind.BOAR, 8, 0.6), e(EnemyKind.BOSS, 1, 1.2))
+                ), 440, 1.2, 0.885);
     }
 
     private static LevelConfig level6() {
@@ -80,12 +80,12 @@ public final class LevelRepository {
                 List.of(p(-40, 285), p(150, 285), p(335, 285), p(500, 285),
                         p(650, 325), p(780, 325), p(920, 325)),
                 List.of(
-                        wave(e(EnemyKind.BOAR, 12, .48)),
-                        wave(e(EnemyKind.SLIME, 16, .25), e(EnemyKind.BOAR, 14, .44)),
-                        wave(e(EnemyKind.BOAR, 16, .40), e(EnemyKind.BOSS, 1, 1.0)),
-                        wave(e(EnemyKind.FOX, 18, .25), e(EnemyKind.BOAR, 16, .38)),
-                        wave(e(EnemyKind.BOAR, 20, .35), e(EnemyKind.BOSS, 3, 1.4))
-                ), 500, 1.72);
+                        wave(e(EnemyKind.BOAR, 10, 0.6)),
+                        wave(e(EnemyKind.SLIME, 13, 0.31), e(EnemyKind.BOAR, 11, 0.55)),
+                        wave(e(EnemyKind.BOAR, 13, 0.5), e(EnemyKind.BOSS, 1, 1.0)),
+                        wave(e(EnemyKind.FOX, 14, 0.31), e(EnemyKind.BOAR, 13, 0.47)),
+                        wave(e(EnemyKind.BOAR, 16, 0.44), e(EnemyKind.BOSS, 2, 1.4))
+                ), 500, 1.25, 0.89);
     }
 
     private static LevelConfig level7() {
@@ -93,14 +93,14 @@ public final class LevelRepository {
                 List.of(p(-40, 260), p(135, 350), p(290, 290), p(450, 235),
                         p(600, 325), p(750, 350), p(920, 280)),
                 List.of(
-                        wave(e(EnemyKind.SLIME, 18, .30), e(EnemyKind.FOX, 8, .35)),
-                        wave(e(EnemyKind.BOAR, 12, .48), e(EnemyKind.FOX, 14, .28)),
-                        wave(e(EnemyKind.SLIME, 28, .21), e(EnemyKind.BOSS, 1, 1.0)),
-                        wave(e(EnemyKind.FOX, 24, .24), e(EnemyKind.BOAR, 8, .42)),
-                        wave(e(EnemyKind.BOAR, 18, .38), e(EnemyKind.BOSS, 1, 1.0)),
-                        wave(e(EnemyKind.FOX, 20, .22), e(EnemyKind.SLIME, 22, .20)),
-                        wave(e(EnemyKind.BOAR, 18, .36), e(EnemyKind.FOX, 16, .24), e(EnemyKind.BOSS, 3, 1.3))
-                ), 560, 1.84);
+                        wave(e(EnemyKind.SLIME, 14, 0.38), e(EnemyKind.FOX, 6, 0.44)),
+                        wave(e(EnemyKind.BOAR, 10, 0.6), e(EnemyKind.FOX, 11, 0.35)),
+                        wave(e(EnemyKind.SLIME, 22, 0.26), e(EnemyKind.BOSS, 1, 1.0)),
+                        wave(e(EnemyKind.FOX, 19, 0.3), e(EnemyKind.BOAR, 6, 0.53)),
+                        wave(e(EnemyKind.BOAR, 14, 0.47), e(EnemyKind.BOSS, 1, 1.0)),
+                        wave(e(EnemyKind.FOX, 16, 0.28), e(EnemyKind.SLIME, 18, 0.25)),
+                        wave(e(EnemyKind.BOAR, 14, 0.45), e(EnemyKind.FOX, 13, 0.3), e(EnemyKind.BOSS, 2, 1.3))
+                ), 560, 1.3, 0.895);
     }
 
     private static LevelConfig level8() {
@@ -108,15 +108,15 @@ public final class LevelRepository {
                 List.of(p(-40, 330), p(130, 245), p(285, 340), p(450, 260),
                         p(610, 345), p(765, 265), p(920, 325)),
                 List.of(
-                        wave(e(EnemyKind.FOX, 20, .28), e(EnemyKind.SLIME, 16, .25)),
-                        wave(e(EnemyKind.BOAR, 16, .42), e(EnemyKind.FOX, 12, .25)),
-                        wave(e(EnemyKind.SLIME, 30, .20), e(EnemyKind.BOSS, 1, 1.0)),
-                        wave(e(EnemyKind.FOX, 28, .22), e(EnemyKind.BOAR, 10, .38)),
-                        wave(e(EnemyKind.BOAR, 20, .34), e(EnemyKind.BOSS, 2, 1.1)),
-                        wave(e(EnemyKind.SLIME, 32, .18), e(EnemyKind.FOX, 20, .22)),
-                        wave(e(EnemyKind.BOAR, 22, .32), e(EnemyKind.FOX, 20, .22)),
-                        wave(e(EnemyKind.FOX, 24, .20), e(EnemyKind.BOAR, 20, .30), e(EnemyKind.BOSS, 4, 1.5))
-                ), 640, 2.0);
+                        wave(e(EnemyKind.FOX, 16, 0.35), e(EnemyKind.SLIME, 13, 0.31)),
+                        wave(e(EnemyKind.BOAR, 13, 0.53), e(EnemyKind.FOX, 10, 0.31)),
+                        wave(e(EnemyKind.SLIME, 24, 0.25), e(EnemyKind.BOSS, 1, 1.0)),
+                        wave(e(EnemyKind.FOX, 22, 0.28), e(EnemyKind.BOAR, 8, 0.47)),
+                        wave(e(EnemyKind.BOAR, 16, 0.43), e(EnemyKind.BOSS, 1, 1.1)),
+                        wave(e(EnemyKind.SLIME, 26, 0.22), e(EnemyKind.FOX, 16, 0.28)),
+                        wave(e(EnemyKind.BOAR, 18, 0.4), e(EnemyKind.FOX, 16, 0.28)),
+                        wave(e(EnemyKind.FOX, 19, 0.25), e(EnemyKind.BOAR, 16, 0.38), e(EnemyKind.BOSS, 3, 1.5))
+                ), 640, 1.35, 0.90);
     }
 
     private static Vec2 p(double x, double y) { return new Vec2(x, y); }

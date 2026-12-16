@@ -29,6 +29,18 @@ class NewFruitWeaponTest {
         for (int i = 0; i < 3; i++) assertEquals(37, enemies.get(i).health(), .001);
         assertEquals(85, enemies.get(3).health(), .001);
         assertFalse(shot.isAlive());
+
+        // 每帧移动 46 像素，两端都未命中，途中擦过小果冻。
+        Enemy parent = slime(471, 416);
+        parent.takeDamage(1000);
+        Enemy mini = parent.offspring().getFirst();
+        Projectile fast = new PineappleWeapon().fire(new Vec2(450, 485), new Vec2(450, 100), null).orElseThrow();
+        fast.update(.05, List.of(mini));
+        assertFalse(fast.hasHit());
+        fast.update(.05, List.of(mini));
+        assertTrue(mini.isDead());
+        assertTrue(fast.hasHit());
+        assertTrue(fast.isAlive());
     }
 
     @Test

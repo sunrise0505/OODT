@@ -8,6 +8,7 @@ import java.util.*;
 /** 游戏门面：统一协调手动瞄准、武器、波次、积分和状态转换。 */
 public final class GameController {
     public static final Vec2 LAUNCHER_POSITION = new Vec2(450, 485);
+    public static final FruitKind STARTER = FruitKind.WATERMELON;
 
     private final List<LevelConfig> levels = LevelRepository.all();
     private final SaveManager saveManager;
@@ -30,7 +31,7 @@ public final class GameController {
     private boolean spawningWave;
     private int activeWaveNumber;
     private int clearedWaves;
-    private FruitKind selectedKind = FruitKind.ORANGE;
+    private FruitKind selectedKind = STARTER;
     private FruitKind ultimateVisualKind;
     private double ultimateFlash;
     private EnemyKind introKind;
@@ -65,7 +66,6 @@ public final class GameController {
         feedback.clear();
         statistics = new BattleStatistics();
         resetWeapons();
-        selectedKind = FruitKind.ORANGE;
         lives = 8;
         nextWaveIndex = 0;
         entryIndex = 0;
@@ -81,7 +81,7 @@ public final class GameController {
         introRemaining = 0;
         lastAimPoint = new Vec2(450, 280);
         state = GameState.RUNNING;
-        message = "移动准星并点击怪物，发射橙子弹！";
+        message = "";
     }
 
     public void update(double deltaSeconds) {
@@ -109,7 +109,8 @@ public final class GameController {
         for (Enemy enemy : enemies) enemy.update(dt);
         for (Projectile projectile : projectiles) {
             boolean hitBefore = projectile.hasHit();
-            projectile.update(dt, enemies);
+            projectile.update(dt, enemies, point -> emit(new CombatFeedback(
+                    point, "", CombatFeedback.Type.BOUNCE, projectile.fruitKind())));
             if (!hitBefore && projectile.hasHit()) statistics.recordHit();
         }
         captureDamage(before);
@@ -117,7 +118,8 @@ public final class GameController {
 
         List<Enemy> escaped = enemies.stream().filter(Enemy::reachedEnd).toList();
         if (!escaped.isEmpty()) {
-            lives -= escaped.stream().mapToInt(enemy -> enemy.kind() == EnemyKind.BOSS ? 3 : 1).sum();
+            int loss = escaped.stream().mapToInt(enemy -> enemy.kind() == EnemyKind.BOSS ? 3 : 1).sum();
+            lives = Math.max(0, lives - loss);
             enemies.removeAll(escaped);
             for (Enemy enemy : escaped) emit(new CombatFeedback(enemy.position(), "果仓 -"
                     + (enemy.kind() == EnemyKind.BOSS ? 3 : 1), CombatFeedback.Type.ESCAPE, selectedKind));
@@ -158,7 +160,7 @@ public final class GameController {
         if (spawnTimer > 0) return;
         WaveConfig wave = level.waves().get(nextWaveIndex);
         WaveEntry entry = wave.entries().get(entryIndex);
-        Enemy enemy = EnemyFactory.create(entry.kind(), level.path(), level.difficultyScale());
+        Enemy enemy = EnemyFactory.create(entry.kind(), level);
         enemies.add(enemy);
         announceIfNew(entry.kind());
         remainingInEntry--;
@@ -204,6 +206,7 @@ public final class GameController {
     private boolean fireAt(Vec2 click, boolean sling, double power) {
         if (state != GameState.RUNNING) return false;
         if (!Double.isFinite(click.x()) || !Double.isFinite(click.y()) || !Double.isFinite(power)) return false;
+        if (sling && click.y() >= LAUNCHER_POSITION.y()) return false;
         lastAimPoint = click;
         Enemy target = sling ? null : enemies.stream()
                 .filter(enemy -> !enemy.isDead() && !enemy.reachedEnd())
@@ -217,9 +220,9 @@ public final class GameController {
             message = weapon.kind().displayName() + "正在装填";
             return false;
         }
-        projectiles.add(sling ? shot.get().charged(power) : shot.get());
+        projectiles.add(sling ? shot.get().launch(SlingPath.toward(LAUNCHER_POSITION, aimPoint), power) : shot.get());
         statistics.recordShot();
-        message = target == null
+        message = sling ? "" : target == null
                 ? "已向准星位置发射，注意预判怪物移动"
                 : "锁定 " + target.displayName() + "，发射！";
         return true;
@@ -276,8 +279,12 @@ public final class GameController {
             message = "果仓生命已满，无需修复";
             return false;
         }
-        if (attack != SpecialAttack.REPAIR && enemies.stream().noneMatch(enemy -> !enemy.isDead() && !enemy.reachedEnd())) {
-            message = "场上没有可攻击的怪物";
+        List<Enemy> targets = attack == SpecialAttack.REPAIR ? List.of() : enemies.stream()
+                .filter(enemy -> !enemy.isDead() && !enemy.reachedEnd())
+                .filter(enemy -> attack != SpecialAttack.BOMB || enemy.position().distanceTo(lastAimPoint) <= 145)
+                .toList();
+        if (attack != SpecialAttack.REPAIR && targets.isEmpty()) {
+            message = attack == SpecialAttack.BOMB ? "落点附近没有怪物，未扣积分" : "场上没有可攻击的怪物";
             return false;
         }
         if (!scoreManager.spendTacticalPoints(attack.cost())) {
@@ -286,9 +293,8 @@ public final class GameController {
         }
         var before = enemySnapshot();
         switch (attack) {
-            case FROST -> enemies.stream().filter(enemy -> !enemy.isDead()).forEach(enemy -> enemy.slow(.25, 4));
-            case BOMB -> enemies.stream().filter(enemy -> enemy.position().distanceTo(lastAimPoint) <= 145)
-                    .forEach(enemy -> enemy.takeDamage(260));
+            case FROST -> targets.forEach(enemy -> enemy.slow(.25, 4));
+            case BOMB -> targets.forEach(enemy -> enemy.takeDamage(260));
             case REPAIR -> lives = Math.min(8, lives + 2);
         }
         captureDamage(before);

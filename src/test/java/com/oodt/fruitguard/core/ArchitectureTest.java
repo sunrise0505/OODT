@@ -21,6 +21,13 @@ class ArchitectureTest {
             assertTrue(level.path().stream().allMatch(point -> point.y() < 395),
                     "路线不能穿过中央英雄面板");
             assertTrue(level.waves().stream().allMatch(wave -> !wave.entries().isEmpty()));
+            for (EnemyKind kind : EnemyKind.values()) {
+                Enemy enemy = EnemyFactory.create(kind, level);
+                assertEquals(kind.health() * level.healthScale(), enemy.maxHealth(), .001);
+                assertEquals(kind.speed() * level.speedScale(), enemy.currentSpeed(), .001);
+                assertEquals((int) Math.ceil(enemy.maxHealth()), level.displayedHealth(kind));
+                assertEquals(Math.round(enemy.currentSpeed()), level.displayedSpeed(kind));
+            }
         }
     }
 

@@ -8,8 +8,12 @@ public final class FoxEnemy extends Enemy {
     private boolean sprinting;
     private double remaining = REST_SECONDS;
 
-    public FoxEnemy(List<Vec2> path, double difficultyScale) {
-        super(EnemyKind.FOX, path, difficultyScale, 15);
+    public FoxEnemy(List<Vec2> path, double healthScale) {
+        this(path, healthScale, 1);
+    }
+
+    public FoxEnemy(List<Vec2> path, double healthScale, double speedScale) {
+        super(EnemyKind.FOX, path, healthScale, speedScale, 15);
     }
 
     @Override
