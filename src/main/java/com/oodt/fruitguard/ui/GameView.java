@@ -313,7 +313,7 @@ public final class GameView extends StackPane {
             if (event.getCode() == KeyCode.SPACE) { controller.useUltimate(); event.consume(); }
             else if (event.getCode() == KeyCode.M) { hud.toggleMode(); event.consume(); }
             else if (event.getCode() == KeyCode.Q) { controller.useSpecialAttack(SpecialAttack.FROST); event.consume(); }
-            else if (event.getCode() == KeyCode.E) { controller.useSpecialAttack(SpecialAttack.BOMB); event.consume(); }
+            else if (event.getCode() == KeyCode.E) { canvas.fireBomb(); event.consume(); }
             else if (event.getCode() == KeyCode.R) { controller.useSpecialAttack(SpecialAttack.REPAIR); event.consume(); }
             else if (event.getCode() == KeyCode.P || event.getCode() == KeyCode.ESCAPE) {
                 canvas.cancelInput();
@@ -441,7 +441,8 @@ public final class GameView extends StackPane {
                 + "按 M 切换到点击模式。点击怪物锁定攻击，按住左键持续发射。再按 M 切回弹弓。\n\n"
                 + "1—8：切换水果。金币：升级武器。Space：释放当前水果的大招。\n"
                 + "击杀增加总积分、可用积分、金币和大招能量。积分道具在右下角。\n"
-                + "Q 寒霜风暴：120 分；E 果实炸弹：180 分，在最后瞄准位置爆炸；R 修复：200 分。\n\n"
+                + "Q 寒霜风暴消耗 120 分，R 果仓修复消耗 200 分。\n"
+                + "果实炸弹消耗 180 分。鼠标指向怪物按 E，或先点炸弹，再点怪物。右键取消，点空不扣分。\n\n"
                 + "P / Esc 暂停或继续，暂停后可以返回选关；图鉴和说明窗口打开时战斗会自动暂停。\n"
                 + "星级：剩余 7—8 点生命为三星，4—6 点为二星，1—3 点为一星。\n"
                 + "关前可以查看实际怪物属性与阵容；通关后保存关卡成绩、星级并解锁下一关。");

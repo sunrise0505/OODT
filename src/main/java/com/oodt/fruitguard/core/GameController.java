@@ -8,6 +8,7 @@ import java.util.*;
 /** 游戏门面：统一协调手动瞄准、武器、波次、积分和状态转换。 */
 public final class GameController {
     public static final Vec2 LAUNCHER_POSITION = new Vec2(450, 485);
+    public static final double BOMB_RADIUS = 145;
     public static final FruitKind STARTER = FruitKind.WATERMELON;
 
     private final List<LevelConfig> levels = LevelRepository.all();
@@ -273,6 +274,15 @@ public final class GameController {
                 CombatFeedback.Type.HEAL, selectedKind));
     }
 
+    private boolean inRange(Enemy enemy, SpecialAttack attack) {
+        return !enemy.isDead() && !enemy.reachedEnd()
+                && (attack != SpecialAttack.BOMB || enemy.position().distanceTo(lastAimPoint) <= BOMB_RADIUS);
+    }
+
+    public long bombTargetCount() {
+        return enemies.stream().filter(enemy -> inRange(enemy, SpecialAttack.BOMB)).count();
+    }
+
     public boolean useSpecialAttack(SpecialAttack attack) {
         if (state != GameState.RUNNING || scoreManager == null) return false;
         if (attack == SpecialAttack.REPAIR && lives >= 8) {
@@ -280,11 +290,10 @@ public final class GameController {
             return false;
         }
         List<Enemy> targets = attack == SpecialAttack.REPAIR ? List.of() : enemies.stream()
-                .filter(enemy -> !enemy.isDead() && !enemy.reachedEnd())
-                .filter(enemy -> attack != SpecialAttack.BOMB || enemy.position().distanceTo(lastAimPoint) <= 145)
+                .filter(enemy -> inRange(enemy, attack))
                 .toList();
         if (attack != SpecialAttack.REPAIR && targets.isEmpty()) {
-            message = attack == SpecialAttack.BOMB ? "落点附近没有怪物，未扣积分" : "场上没有可攻击的怪物";
+            message = attack == SpecialAttack.BOMB ? "未扣分，请将鼠标移到怪物上按 E" : "场上没有可攻击的怪物";
             return false;
         }
         if (!scoreManager.spendTacticalPoints(attack.cost())) {

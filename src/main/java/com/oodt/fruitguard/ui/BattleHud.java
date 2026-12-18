@@ -29,6 +29,7 @@ final class BattleHud extends Pane {
     private final Label coins = label("loot");
     private final Label score = label("loot");
     private final Label points = label("balance");
+    private final Label bombHint = label("bomb-hint");
     private final Label selected = label("equipped");
     private final Label attributes = label("attributes");
     private final Label skill = label("skill-name");
@@ -110,7 +111,10 @@ final class BattleHud extends Pane {
                 case BOMB -> "炸弹";
                 case REPAIR -> "修复";
             } + " " + a.cost());
-            var b = tile(column(1, glyph, cost), a.displayName(), () -> game.useSpecialAttack(a));
+            var b = tile(column(1, glyph, cost), a.displayName(), () -> {
+                if (a == SpecialAttack.BOMB) field.toggleBombTargeting();
+                else game.useSpecialAttack(a);
+            });
             b.getStyleClass().add("spell");
             b.setTooltip(tip(a.displayName() + "  (" + a.shortcut() + ")\n" + a.description()));
             items.put(a, b);
@@ -124,7 +128,7 @@ final class BattleHud extends Pane {
         ultimate.setTooltip(skillInfo);
         ultimate.getStyleClass().add("ultimate");
         ultimate.setOnAction(e -> game.useUltimate());
-        tactics = row(17, column(6, points, spells), ultimate);
+        tactics = row(17, column(6, points, spells, bombHint), ultimate);
 
         getChildren().addAll(stage, controls, fruits, tactics);
         for (Node group : getChildren()) {
@@ -184,6 +188,9 @@ final class BattleHud extends Pane {
             requestLayout();
         }
         points.setText("可用积分  " + stats.tacticalPoints());
+        boolean aimingBomb = field.aimingBomb();
+        items.get(SpecialAttack.BOMB).pseudoClassStateChanged(ACTIVE, aimingBomb);
+        bombHint.setText(aimingBomb ? "左键投放炸弹，右键取消" : "鼠标指向怪物，按 E 引爆");
         if (lastLives != game.lives()) drawLives(game.lives());
         if (lastEnergy != (int)stats.energy()) drawEnergy((int)stats.energy());
         var weapon = game.selectedWeapon();

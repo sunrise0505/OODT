@@ -41,6 +41,8 @@ public final class GameCanvas extends Canvas {
     private double tipTime;
     private boolean holding;
     private boolean pulling;
+    private boolean aimingBomb;
+    private boolean pointerOnField;
     private Vec2 pullPoint = GameController.LAUNCHER_POSITION;
     private final List<FloatingEffect> effects = new ArrayList<>();
 
@@ -54,15 +56,22 @@ public final class GameCanvas extends Canvas {
         super(WIDTH, HEIGHT);
         this.controller = controller;
         setFocusTraversable(true);
+        setOnMouseEntered(event -> aim(new Vec2(event.getX(), event.getY())));
         setOnMouseMoved(event -> aim(new Vec2(event.getX(), event.getY())));
         setOnMouseDragged(event -> {
             aim(new Vec2(event.getX(), event.getY()));
             if (pulling) updatePull(cursor);
         });
         setOnMousePressed(event -> {
+            if (aimingBomb && event.getButton() == MouseButton.SECONDARY) {
+                cancelInput();
+                return;
+            }
             if (event.getButton() != MouseButton.PRIMARY || controller.state() != GameState.RUNNING) return;
             aim(new Vec2(event.getX(), event.getY()));
-            if (slingMode) {
+            if (aimingBomb) {
+                fireBomb();
+            } else if (slingMode) {
                 pulling = cursor.distanceTo(GameController.LAUNCHER_POSITION) <= 86;
                 pressPoint = cursor;
                 pullPoint = GameController.LAUNCHER_POSITION;
@@ -74,7 +83,7 @@ public final class GameCanvas extends Canvas {
             requestFocus();
         });
         setOnMouseReleased(event -> {
-            if (event.getButton() != MouseButton.PRIMARY) return;
+            if (event.getButton() != MouseButton.PRIMARY || aimingBomb) return;
             if (pulling) {
                 updatePull(new Vec2(event.getX(), event.getY()));
                 if (pullDistance() >= MIN_PULL && controller.shootSlingAt(slingAim(), pullDistance() / MAX_PULL)) {
@@ -84,10 +93,38 @@ public final class GameCanvas extends Canvas {
             }
             cancelInput();
         });
-        setOnMouseExited(event -> holding = false);
+        setOnMouseExited(event -> { holding = false; pointerOnField = false; });
     }
 
-    private void aim(Vec2 point) { cursor = point; controller.aimAt(point); }
+    private void aim(Vec2 point) {
+        cursor = point;
+        pointerOnField = contains(point.x(), point.y());
+        controller.aimAt(point);
+    }
+
+    boolean aimingBomb() { return aimingBomb; }
+
+    void toggleBombTargeting() {
+        if (controller.state() != GameState.RUNNING) return;
+        boolean select = !aimingBomb;
+        cancelInput();
+        aimingBomb = select && controller.scoreManager().tacticalPoints() >= SpecialAttack.BOMB.cost();
+        tipTime = 0;
+        requestFocus();
+    }
+
+    void fireBomb() {
+        if (controller.state() != GameState.RUNNING) return;
+        // 拉弓时记录的是出射方向，鼠标在按钮上时记录的是离开画布前的位置。
+        if (pulling || !pointerOnField) {
+            if (!aimingBomb) toggleBombTargeting();
+            return;
+        }
+        controller.aimAt(cursor);
+        tipTime = 0;
+        if (controller.useSpecialAttack(SpecialAttack.BOMB)) aimingBomb = false;
+    }
+
     private void updatePull(Vec2 point) {
         Vec2 start = GameController.LAUNCHER_POSITION;
         // 相对按下位置计算，点一下角色或向上推都不会误射。
@@ -108,9 +145,10 @@ public final class GameCanvas extends Canvas {
 
     public void updateInput() {
         if (controller.state() != GameState.RUNNING) { cancelInput(); return; }
+        if (aimingBomb && controller.scoreManager().tacticalPoints() < SpecialAttack.BOMB.cost()) cancelInput();
         if (holding && !slingMode && controller.selectedWeapon().ready() && controller.shootAt(cursor)) recoil = 1;
     }
-    public void cancelInput() { holding = false; pulling = false; }
+    public void cancelInput() { holding = false; pulling = false; aimingBomb = false; }
     public void setSlingMode(boolean value) {
         slingMode = value;
         tipTime = 3;
@@ -262,6 +300,10 @@ public final class GameCanvas extends Canvas {
 
     private void drawAimGuide(GraphicsContext g) {
         if (controller.state() != GameState.RUNNING) return;
+        if (aimingBomb) {
+            if (pointerOnField) drawBombRange(g);
+            return;
+        }
         Vec2 start = GameController.LAUNCHER_POSITION;
         if (slingMode) {
             if (!pulling || pullDistance() < MIN_PULL) return;
@@ -301,10 +343,31 @@ public final class GameCanvas extends Canvas {
         g.strokeLine(aim.x(), aim.y() + radius / 2, aim.x(), aim.y() + radius + 6);
     }
 
+    private void drawBombRange(GraphicsContext g) {
+        double radius = GameController.BOMB_RADIUS;
+        double x = cursor.x() - radius, y = cursor.y() - radius;
+        g.save();
+        g.setFill(Color.rgb(255, 101, 29, .14));
+        g.fillOval(x, y, radius * 2, radius * 2);
+        g.setStroke(Color.web("#51210e", .82));
+        g.setLineWidth(4);
+        g.strokeOval(x, y, radius * 2, radius * 2);
+        g.setStroke(Color.web("#ffe381"));
+        g.setLineWidth(2);
+        g.setLineDashes(9, 6);
+        g.strokeOval(x, y, radius * 2, radius * 2);
+        g.setLineDashes();
+        g.strokeOval(cursor.x() - 9, cursor.y() - 9, 18, 18);
+        g.restore();
+    }
+
     private void drawHint(GraphicsContext g) {
         String text;
         if (controller.state() != GameState.RUNNING) return;
-        if (pulling) text = pullDistance() < MIN_PULL ? "向下拉动" :
+        if (aimingBomb) {
+            long count = pointerOnField ? controller.bombTargetCount() : 0;
+            text = count > 0 ? "圈内有 " + count + " 只怪物，点击投放炸弹" : "将鼠标移到怪物身上，左键投放炸弹";
+        } else if (pulling) text = pullDistance() < MIN_PULL ? "向下拉动" :
                 "蓄力 " + Math.round(pullDistance() * 100 / MAX_PULL) + "%   松手发射";
         else if (tipTime > 0) text = slingMode ? "按住弹弓向下拉，松手发射" : "点击瞄准，按住连发";
         else if (messageTime > 0 && !lastMessage.isEmpty() && controller.introKind() == null
@@ -342,7 +405,7 @@ public final class GameCanvas extends Canvas {
     }
 
     private void drawHoveredEnemy(GraphicsContext g) {
-        if (controller.state() != GameState.RUNNING || pulling) return;
+        if (controller.state() != GameState.RUNNING || pulling || aimingBomb) return;
         Enemy enemy = hoveredEnemy();
         if (enemy == null || enemy.isDead()) return;
         // 让出下方的水果栏。

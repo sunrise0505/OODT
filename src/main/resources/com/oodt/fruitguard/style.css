@@ -159,6 +159,11 @@
 .battle-hud .equipped { -fx-font-size: 18px; -fx-text-fill: #ffdf89; }
 .battle-hud .attributes, .battle-hud .balance { -fx-font-size: 15px; }
 .battle-hud .balance { -fx-text-fill: #ffe197; }
+.battle-hud .bomb-hint {
+    -fx-font-size: 14px;
+    -fx-text-fill: #ffe7a7;
+    -fx-padding: 2 0 0 0;
+}
 .battle-hud .upgrade {
     -fx-font-size: 14px;
     -fx-background-color: #53290e, #ffde83, linear-gradient(#ffcb53,#e08a20);

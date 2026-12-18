@@ -85,12 +85,19 @@ class CampaignFlowTest {
         assertEquals(score, game.scoreManager().score());
         assertTrue(game.enemies().getFirst().isSlowed());
         game.aimAt(new Vec2(640, 500));
+        assertEquals(0, game.bombTargetCount());
         assertFalse(game.useSpecialAttack(SpecialAttack.BOMB));
         assertEquals(balance - 120, game.scoreManager().tacticalPoints());
-        game.aimAt(game.enemies().getFirst().position());
+        Vec2 target = game.enemies().getFirst().position();
+        game.aimAt(new Vec2(target.x(), target.y() + GameController.BOMB_RADIUS + 1));
+        assertEquals(0, game.bombTargetCount());
+        game.aimAt(new Vec2(target.x(), target.y() + GameController.BOMB_RADIUS));
+        assertEquals(1, game.bombTargetCount());
         assertTrue(game.useSpecialAttack(SpecialAttack.BOMB));
         assertEquals(balance - 120 - 180, game.scoreManager().tacticalPoints());
         assertTrue(game.enemies().getFirst().isDead());
+        assertEquals(0, game.bombTargetCount());
+        assertEquals(score, game.scoreManager().score());
         assertFalse(game.useSpecialAttack(SpecialAttack.FROST));
     }
 
