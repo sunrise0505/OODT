@@ -9,6 +9,7 @@ import java.util.*;
 public final class GameController {
     public static final Vec2 LAUNCHER_POSITION = new Vec2(450, 485);
     public static final double BOMB_RADIUS = 145;
+    private static final double AIM_MARGIN = 90;
     public static final FruitKind STARTER = FruitKind.WATERMELON;
 
     private final List<LevelConfig> levels = LevelRepository.all();
@@ -197,23 +198,32 @@ public final class GameController {
     }
 
     public boolean shootAt(Vec2 click) {
-        return fireAt(click, false, 0);
+        return fireAt(click, targetNear(click), false, 0);
+    }
+
+    /** 准星、点击和触控板连发共用最近目标判定。 */
+    public Enemy targetNear(Vec2 point) {
+        return enemies.stream()
+                .filter(enemy -> !enemy.isDead() && !enemy.reachedEnd())
+                .filter(enemy -> enemy.position().distanceTo(point) <= enemy.radius() + AIM_MARGIN)
+                .min(Comparator.comparingDouble(enemy -> enemy.position().distanceTo(point)))
+                .orElse(null);
+    }
+
+    public boolean shootIfTargetNear(Vec2 point) {
+        Enemy target = targetNear(point);
+        return target != null && fireAt(point, target, false, 0);
     }
 
     public boolean shootSlingAt(Vec2 aim, double power) {
-        return fireAt(aim, true, power);
+        return fireAt(aim, null, true, power);
     }
 
-    private boolean fireAt(Vec2 click, boolean sling, double power) {
+    private boolean fireAt(Vec2 click, Enemy target, boolean sling, double power) {
         if (state != GameState.RUNNING) return false;
         if (!Double.isFinite(click.x()) || !Double.isFinite(click.y()) || !Double.isFinite(power)) return false;
         if (sling && click.y() >= LAUNCHER_POSITION.y()) return false;
         lastAimPoint = click;
-        Enemy target = sling ? null : enemies.stream()
-                .filter(enemy -> !enemy.isDead() && !enemy.reachedEnd())
-                .filter(enemy -> enemy.position().distanceTo(click) <= enemy.radius() + 34)
-                .min(Comparator.comparingDouble(enemy -> enemy.position().distanceTo(click)))
-                .orElse(null);
         Vec2 aimPoint = target == null ? click : target.position();
         FruitWeapon weapon = selectedWeapon();
         Optional<Projectile> shot = weapon.fire(LAUNCHER_POSITION, aimPoint, target);

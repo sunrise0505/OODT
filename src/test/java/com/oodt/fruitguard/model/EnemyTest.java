@@ -61,9 +61,9 @@ class EnemyTest {
         Projectile shot = new PineappleWeapon().fire(new Vec2(-45, 0), fresh.position(), fresh).orElseThrow();
         shot.update(.04, List.of(fresh));
         assertEquals(Enemy.Trait.BROKEN, fresh.trait());
-        assertEquals(210 - 48, fresh.health(), .001);
+        assertEquals(210 - 90, fresh.health(), .001);
         fresh.takeDamage(10);
-        assertEquals(152, fresh.health(), .001);
+        assertEquals(110, fresh.health(), .001);
     }
 
     @Test

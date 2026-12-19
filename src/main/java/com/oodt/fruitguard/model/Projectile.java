@@ -10,6 +10,10 @@ import java.util.function.Consumer;
 
 /** 玩家瞄准后发射的弹药；负责飞行、碰撞和命中效果。 */
 public final class Projectile {
+    // 弹弓在松手后不能追踪目标，允许更大的横向瞄准误差。
+    private static final double SLING_HIT_RADIUS = 32;
+    private static final double NORMAL_HIT_RADIUS = 13;
+    private static final double SPLASH_RATIO = .72;
     private Vec2 position;
     private Vec2 destination;
     private final Enemy lockedTarget;
@@ -162,7 +166,7 @@ public final class Projectile {
                 double y = enemy.position().y() - position.y();
                 double along = x * ux + y * uy;
                 double across = x * uy - y * ux;
-                double radius = enemy.radius() + 13;
+                double radius = enemy.radius() + (path == null ? NORMAL_HIT_RADIUS : SLING_HIT_RADIUS);
                 double square = radius * radius - across * across;
                 if (square < 0) continue;
                 double offset = Math.sqrt(square);
@@ -197,7 +201,7 @@ public final class Projectile {
             for (Enemy enemy : enemies) {
                 if (!enemy.isDead() && !enemy.reachedEnd() && enemy.position().distanceTo(point) <= splashRadius) {
                     hitConfirmed = true;
-                    double ratio = enemy == directHit ? 1.0 : 0.62;
+                    double ratio = enemy == directHit ? 1.0 : SPLASH_RATIO;
                     enemy.takeDamage(damage * ratio);
                     if (slowSeconds > 0 && !enemy.isDead()) enemy.slow(slowFactor, slowSeconds);
                 }

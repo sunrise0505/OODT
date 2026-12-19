@@ -7,7 +7,7 @@ public final class WatermelonWeapon extends FruitWeapon {
 
     @Override
     protected Projectile createProjectile(Vec2 from, Vec2 aimPoint, Enemy lockedTarget) {
-        return Projectile.splash(from, aimPoint, lockedTarget, damage(), 82,
+        return Projectile.splash(from, aimPoint, lockedTarget, damage(), 125,
                 kind().projectileSpeed(), kind(), kind().color());
     }
 }

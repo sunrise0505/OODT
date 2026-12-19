@@ -6,7 +6,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class NewFruitWeaponTest {
     private Enemy slime(double x, double y) {
-        return new SlimeEnemy(List.of(new Vec2(x, y), new Vec2(x + 900, y)), 1);
+        return slime(x, y, 1);
+    }
+
+    private Enemy slime(double x, double y, double healthScale) {
+        return new SlimeEnemy(List.of(new Vec2(x, y), new Vec2(x + 900, y)), healthScale);
     }
 
     @Test
@@ -15,19 +19,21 @@ class NewFruitWeaponTest {
         Projectile shot = new StrawberryWeapon().fire(new Vec2(200, 200), enemies.getFirst().position(),
                 enemies.getFirst()).orElseThrow();
         shot.update(.05, enemies);
-        assertEquals(57, enemies.get(0).health(), .001);
-        assertEquals(64, enemies.get(1).health(), .001);
-        assertEquals(69.25, enemies.get(2).health(), .001);
+        assertEquals(85 - 54, enemies.get(0).health(), .001);
+        assertEquals(85 - 54 * .75, enemies.get(1).health(), .001);
+        assertEquals(85 - 54 * .75 * .75, enemies.get(2).health(), .001);
         assertEquals(85, enemies.get(3).health(), .001);
     }
 
     @Test
     void pineapplePiercesThreeEnemiesAndNeverDamagesAnEnemyTwice() {
-        List<Enemy> enemies = List.of(slime(100, 200), slime(180, 200), slime(260, 200), slime(340, 200));
+        // 保留足够的生命值，重复命中不会被死亡判定掩盖。
+        List<Enemy> enemies = List.of(slime(100, 200, 3), slime(180, 200, 3),
+                slime(260, 200, 3), slime(340, 200, 3));
         Projectile shot = new PineappleWeapon().fire(new Vec2(0, 200), new Vec2(500, 200), null).orElseThrow();
         for (int i = 0; i < 100; i++) shot.update(.01, enemies);
-        for (int i = 0; i < 3; i++) assertEquals(37, enemies.get(i).health(), .001);
-        assertEquals(85, enemies.get(3).health(), .001);
+        for (int i = 0; i < 3; i++) assertEquals(255 - 90, enemies.get(i).health(), .001);
+        assertEquals(255, enemies.get(3).health(), .001);
         assertFalse(shot.isAlive());
 
         // 每帧移动 46 像素，两端都未命中，途中擦过小果冻。
@@ -57,11 +63,27 @@ class NewFruitWeaponTest {
 
     @Test
     void fullyChargedSlingshotDealsOneAndAHalfTimesBaseDamage() {
-        Enemy target = slime(200, 200);
+        Enemy target = slime(200, 200, 2);
         Projectile shot = new OrangeWeapon().fire(target.position(), target.position(), null).orElseThrow().charged(1);
         shot.update(.05, List.of(target));
-        assertEquals(34, target.health(), .0001);
+        assertEquals(170 - 65 * 1.5, target.health(), .0001);
         assertTrue(shot.hasHit());
+    }
+
+    @Test
+    void upgradedMelonSplashesAcrossAGroupButNotBeyondTheEdge() {
+        WatermelonWeapon weapon = new WatermelonWeapon();
+        assertEquals(100, weapon.damage());
+        assertEquals(.8, weapon.fireInterval(), .001);
+        assertTrue(weapon.upgrade());
+        Enemy center = slime(200, 200, 2);
+        Enemy edge = slime(325, 200, 2);
+        Enemy outside = slime(326, 200);
+        var shot = weapon.fire(center.position(), center.position(), center).orElseThrow();
+        shot.update(.05, List.of(center, edge, outside));
+        assertEquals(170 - 132, center.health(), .001);
+        assertEquals(170 - 95.04, edge.health(), .001);
+        assertEquals(outside.maxHealth(), outside.health());
     }
 
     @Test

@@ -56,21 +56,39 @@ class SlingPathTest {
         shot.update(2,List.of(enemy));
         assertTrue(shot.hasHit());
         assertTrue(enemy.isSlowed());
-        assertEquals(85-22*1.5, enemy.health(), .001);
+        assertEquals(85-40*1.5, enemy.health(), .001);
         assertFalse(shot.isAlive());
     }
 
     @Test
     void piercingCannotHitTwiceWhenItReboundsPastTheSameEnemy() {
-        var a = slime(24,375);
-        var b = slime(290,305);
-        var c = slime(490,255);
-        var d = slime(650,215);
+        var a = armoredTestTarget(24,375);
+        var b = armoredTestTarget(290,305);
+        var c = armoredTestTarget(490,255);
+        var d = armoredTestTarget(650,215);
         var shot = shot(new PineappleWeapon(), left);
         shot.update(3,List.of(d,c,b,a));
-        for (var e : List.of(a,b,c)) assertEquals(13, e.health(), .001);
-        assertEquals(85, d.health(), .001);
+        for (var e : List.of(a,b,c)) assertEquals(210 - 90 * 1.5, e.health(), .001);
+        assertEquals(210, d.health(), .001);
         assertFalse(shot.isAlive());
+    }
+
+    private Enemy armoredTestTarget(double x, double y) {
+        return new BoarEnemy(List.of(new Vec2(x,y), new Vec2(930,y)), 1);
+    }
+
+    @Test
+    void slightlyOffCenterSlingHitsButDistantShotStillMisses() {
+        var near = slime(490, 300);
+        var far = slime(510, 300);
+        var aim = new Vec2(450, 200);
+        var first = shot(new LemonWeapon(), aim);
+        first.update(1, List.of(near));
+        assertTrue(near.isSlowed());
+        var second = shot(new LemonWeapon(), aim);
+        second.update(1, List.of(far));
+        assertFalse(second.hasHit());
+        assertEquals(far.maxHealth(), far.health());
     }
 
     @Test

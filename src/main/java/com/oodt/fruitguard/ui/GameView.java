@@ -15,6 +15,7 @@ import javafx.scene.effect.ColorAdjust;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.*;
 import javafx.scene.text.TextAlignment;
 
@@ -45,6 +46,7 @@ public final class GameView extends StackPane {
     private AnimationTimer timer;
     private long lastFrame;
     private double speed = 1;
+    private boolean fireKeyDown;
     private GameState lastState = GameState.MENU;
 
     public GameView() {
@@ -305,8 +307,27 @@ public final class GameView extends StackPane {
     }
 
     private void installKeys() {
-        addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+        sceneProperty().flatMap(scene -> scene.windowProperty())
+                .flatMap(window -> window.focusedProperty()).addListener((obs, wasFocused, focused) -> {
+                    if (!Boolean.TRUE.equals(focused)) {
+                        fireKeyDown = false;
+                        canvas.cancelInput();
+                    }
+                });
+        addEventFilter(KeyEvent.KEY_RELEASED, event -> {
+            if (event.getCode() == KeyCode.F) {
+                fireKeyDown = false;
+                canvas.setFireKeyHeld(false);
+            }
+        });
+        addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (!battleScreen.isVisible()) return;
+            if (event.getCode() == KeyCode.F) {
+                if (!fireKeyDown && !event.isShortcutDown()) canvas.setFireKeyHeld(true);
+                fireKeyDown = true;
+                event.consume();
+                return;
+            }
             if (controller.state() == GameState.VICTORY || controller.state() == GameState.DEFEAT) return;
             if (controller.state() == GameState.PAUSED && event.getCode() != KeyCode.P
                     && event.getCode() != KeyCode.ESCAPE) return;
@@ -438,7 +459,8 @@ public final class GameView extends StackPane {
                 + "默认使用弹弓。在底部中央按住水果，向右下拉，松手后水果就会飞向左上方。\n"
                 + "白点显示出射方向，黄点显示碰到左右墙后的路线。水果飞过顶部就会消失。\n"
                 + "拉得越远，伤害和弹速越高，拉满时伤害为基础的 1.5 倍。\n"
-                + "按 M 切换到点击模式。点击怪物锁定攻击，按住左键持续发射。再按 M 切回弹弓。\n\n"
+                + "按 M 切到点击模式。点击怪物附近可锁定，按住左键连发。再按 M 切回弹弓。\n"
+                + "触控板可以按住 F，滑动手指瞄准。准星变金色时连发，松开 F 停止。\n\n"
                 + "1—8：切换水果。金币：升级武器。Space：释放当前水果的大招。\n"
                 + "击杀增加总积分、可用积分、金币和大招能量。积分道具在右下角。\n"
                 + "Q 寒霜风暴消耗 120 分，R 果仓修复消耗 200 分。\n"
@@ -470,7 +492,7 @@ public final class GameView extends StackPane {
         });
         selection.setValue(level.number() == 1 ? GameController.STARTER : controller.selectedKind());
         selection.setMaxWidth(Double.MAX_VALUE);
-        String tip = "向下拉动中央弹弓，松手发射。左右墙可反弹，按 M 切换点击瞄准。";
+        String tip = "向下拉动中央弹弓，松手发射。左右墙可反弹。\n触控板推荐按 M 切到点击模式，按住 F，滑动手指瞄准怪群。";
         if (level.number() == 1) tip += "\n建议先在左下角升级西瓜，瞄准成群的果冻怪。";
         VBox content = new VBox(10, heading, summary, new Label(tip),
                 new Label("首发水果（进入后仍可随时切换）"), selection,

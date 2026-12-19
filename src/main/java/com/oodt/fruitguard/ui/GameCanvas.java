@@ -23,7 +23,7 @@ public final class GameCanvas extends Canvas {
     public static final double HEIGHT = SlingPath.HEIGHT;
 
     private static final double MIN_PULL = 8;
-    private static final double MAX_PULL = 60;
+    private static final double MAX_PULL = 45;
     private static final double BOUNCE_DURATION = .28;
 
     private final GameController controller;
@@ -40,6 +40,7 @@ public final class GameCanvas extends Canvas {
     private double messageTime;
     private double tipTime;
     private boolean holding;
+    private boolean fireKeyHeld;
     private boolean pulling;
     private boolean aimingBomb;
     private boolean pointerOnField;
@@ -91,7 +92,8 @@ public final class GameCanvas extends Canvas {
                     tipTime = 0;
                 }
             }
-            cancelInput();
+            holding = false;
+            pulling = false;
         });
         setOnMouseExited(event -> { holding = false; pointerOnField = false; });
     }
@@ -143,12 +145,21 @@ public final class GameCanvas extends Canvas {
         return start.interpolate(pullPoint, -4);
     }
 
+    void setFireKeyHeld(boolean pressed) {
+        fireKeyHeld = pressed && !slingMode && !aimingBomb && controller.state() == GameState.RUNNING;
+        if (fireKeyHeld) updateInput();
+    }
+
     public void updateInput() {
         if (controller.state() != GameState.RUNNING) { cancelInput(); return; }
         if (aimingBomb && controller.scoreManager().tacticalPoints() < SpecialAttack.BOMB.cost()) cancelInput();
-        if (holding && !slingMode && controller.selectedWeapon().ready() && controller.shootAt(cursor)) recoil = 1;
+        if (slingMode || aimingBomb || !pointerOnField || (!holding && !fireKeyHeld)
+                || !controller.selectedWeapon().ready()) return;
+        // 左键保留向空地预射的玩法。按住 F 时，等目标进入准星附近再发射。
+        boolean fired = holding ? controller.shootAt(cursor) : controller.shootIfTargetNear(cursor);
+        if (fired) recoil = 1;
     }
-    public void cancelInput() { holding = false; pulling = false; aimingBomb = false; }
+    public void cancelInput() { holding = false; fireKeyHeld = false; pulling = false; aimingBomb = false; }
     public void setSlingMode(boolean value) {
         slingMode = value;
         tipTime = 3;
@@ -369,7 +380,8 @@ public final class GameCanvas extends Canvas {
             text = count > 0 ? "圈内有 " + count + " 只怪物，点击投放炸弹" : "将鼠标移到怪物身上，左键投放炸弹";
         } else if (pulling) text = pullDistance() < MIN_PULL ? "向下拉动" :
                 "蓄力 " + Math.round(pullDistance() * 100 / MAX_PULL) + "%   松手发射";
-        else if (tipTime > 0) text = slingMode ? "按住弹弓向下拉，松手发射" : "点击瞄准，按住连发";
+        else if (tipTime > 0) text = slingMode ? "向下拉弓，松手发射　触控板按 M 切换" : "移动准星瞄准，按住 F 或左键连发";
+        else if (fireKeyHeld && pointerOnField && hoveredEnemy() == null) text = "按住 F，移到怪物附近即可连发";
         else if (messageTime > 0 && !lastMessage.isEmpty() && controller.introKind() == null
                 && !lastMessage.startsWith("锁定") && !lastMessage.startsWith("第 ")
                 && !lastMessage.startsWith("已装备")) text = lastMessage;
@@ -493,11 +505,7 @@ public final class GameCanvas extends Canvas {
     }
 
     private Enemy hoveredEnemy() {
-        return controller.enemies().stream()
-                .filter(enemy -> !enemy.isDead() && !enemy.reachedEnd())
-                .filter(enemy -> enemy.position().distanceTo(cursor) <= enemy.radius() + 34)
-                .min(java.util.Comparator.comparingDouble(enemy -> enemy.position().distanceTo(cursor)))
-                .orElse(null);
+        return pointerOnField ? controller.targetNear(cursor) : null;
     }
 
     private static Color traitColor(Enemy.Trait trait) {

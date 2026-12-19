@@ -75,7 +75,7 @@ final class BattleHud extends Pane {
         updateMusic(music);
         mode.getStyleClass().add("mode-key");
         mode.setOnAction(e -> toggleMode());
-        mode.setTooltip(tip("按 M 切换弹弓与点击瞄准"));
+        mode.setTooltip(tip("按 M 切换弹弓与点击瞄准\n点击模式下按住 F，滑动触控板瞄准连发"));
         refreshMode();
         controls = row(8, mode, book, speed, music, pause);
 
